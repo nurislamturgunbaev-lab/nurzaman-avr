@@ -997,9 +997,10 @@ document.addEventListener('click', function (e) {
   var manual = b.id === 'share' || b.id === 'print';
   function done() { delete b.dataset.gb; b.disabled = false; b.innerHTML = lbl; }
   gCheck(a).then(function (g) {
-    gShow(g.stops, g.warns, h, manual && !g.stops.length);
-    if (g.stops.length) { $('err').textContent = 'АВР НЕ сформирован — сторож нашёл нарушения.'; done(); return; }
-    GOK = h; done(); if (!manual) b.click();
+    var stopHere = manual || g.warns.length > 0;
+    gShow(g.stops, g.warns, h, stopHere && !g.stops.length);
+    if (g.stops.length) { $('err').textContent = 'АВР НЕ сформирован — сторож нашёл нарушения. Ничего не отправлено: ни на подпись, ни на принтер, ни в Google Диск.'; $('ok').textContent = ''; $('drv').textContent = ''; $('sgm').textContent = ''; done(); return; }
+    GOK = h; done(); if (!stopHere) b.click();
   }).catch(function (x) {
     var g = gBox(); g.className = 'gd warn'; g.innerHTML = '<b class="t">Сторож сейчас недоступен<\/b>' + esc(x && x.message || x) + '. Акт можно сформировать, проверка пройдёт в журнале позже. Нажмите кнопку ещё раз.';
     GOK = h; done();
