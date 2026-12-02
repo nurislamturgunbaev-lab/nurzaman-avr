@@ -1008,9 +1008,10 @@ document.addEventListener('click', function (e) {
 }, true);
 ['num', 'blk', 'flr', 'exe', 'obj', 'date'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', function () { var g = $('guardBox'); if (g && !/stop/.test(g.className)) g.className = 'gd'; }); });
 /* ---------- 📜 Прежние работы по блоку (все подрядчики) ---------- */
-var HS = { key: '', items: [], type: '', page: 0, busy: false }, HS_TYPES = [['Газоблок', /газоблок|газобетон|газоблоч/i], ['Сердечники и уголки', /сердечник|уголк|прут/i], ['Монолит', /монолит|опалубк|армир|заливк|бетон(?!ных отверст)/i],
-  ['Отделка', /отделк|вайт бокс|штукатур|шпакл|гкл|откос|покраск/i], ['Стяжка', /стяжк/i], ['Электрика', /кабел|электр|щит|розет|подразетн|шланг/i], ['Сантехника', /сантех|канализ|водопров|отоплен|ппр|труб/i],
-  ['Вентиляция', /вентил|дымоуд/i], ['Сверление', /сверлен/i], ['Фасад', /фасад|керамогранит/i], ['Кровля', /кровл|крыш|чердак/i], ['Сварка', /свар/i], ['Окна и двери', /окн|двер|витраж/i]];
+var HS = { key: '', items: [], type: '', page: 0, busy: false }, HS_TYPES = [['Сердечники и уголки', /сердечник|уголк|прут/i], ['Штукатурка', /штукатур/i], ['Отделка', /отделк|вайт бокс|шпакл|гкл|откос|покраск/i], ['Стяжка', /стяжк/i],
+  ['Электрика', /кабел|электр|щит|розет|подразетн|шланг/i], ['Сантехника', /сантех|канализ|водопров|отоплен|ппр|труб/i], ['Вентиляция', /вентил|дымоуд/i], ['Сверление', /сверлен/i],
+  ['Фасад', /фасад|керамогранит/i], ['Кровля', /кровл|крыш|чердак/i], ['Сварка', /свар/i], ['Окна и двери', /окн|двер|витраж/i],
+  ['Монолит', /монолит|опалубк|армир|заливк|(^|[^о])бетон(?!ных отверст)/i], ['Газоблок', /газоблок|газобетон|газоблоч/i]];
 (function () { var st = document.createElement('style'); st.textContent = '.hstypes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hstypes button{width:auto;padding:5px 10px;border-radius:999px;font-size:13px}.hstypes button.on{background:#7c2a20;color:#fff;border-color:#7c2a20}.hsf{border-top:1px solid #eee;padding:8px 0}.hsf>b{display:block;margin-bottom:4px}.hsf.cur>b{color:#7c2a20}.hsi{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:13.5px}.hsi .t{flex:1}.hsi small{display:block;color:#777}.hsi .oth{color:#b05a00;font-weight:bold}.hsi button{width:auto;padding:5px 9px;white-space:nowrap;font-size:13px}.hsb{background:#fff6e0;border:1px solid #e6b54a;border-radius:10px;padding:8px 10px;margin:6px 0;color:#6b4a00}'; document.head.appendChild(st); })();
 function hsType(n) { for (var i = 0; i < HS_TYPES.length; i++) if (HS_TYPES[i][1].test(n)) return HS_TYPES[i][0]; return ''; }
 function hsUnit(u) { u = String(u || ''); return u === 'м³' ? 'м3' : u === 'м²' ? 'м2' : u === 'шт' ? 'шт.' : u === 'п.м' ? 'п.м.' : u; }
