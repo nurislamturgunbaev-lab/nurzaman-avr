@@ -164,6 +164,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--side)}
     <input id="lname" placeholder="Ваше имя, например: Айгуль" autocomplete="name" style="width:100%;margin:16px 0 10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;text-align:center">
     <button class="dbtn" id="lgo">Войти</button>
     <div class="err" id="lerr"></div>
+    <button class="gbtn inst hide" style="width:100%;margin-top:6px">⬇ Установить на компьютер</button>
   </div>
 </div>
 
@@ -176,6 +177,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--side)}
   <main>
     <div class="top">
       <h1>АВР — приёмка бухгалтерией</h1>
+      <button class="gbtn inst hide">⬇ Установить на ПК</button>
       <button class="ibtn" id="refresh" title="Обновить">⟳</button>
       <button class="ibtn" id="bell" title="Просроченные">🔔<span class="dot hide" id="bellN"></span></button>
     </div>
@@ -366,6 +368,10 @@ $('bulk').onclick = $('mbulk').onclick = function () {
   var t = Object.keys(SEL); if (!t.length) return;
   askPin('Принять ' + t.length + ' АВР', function (pin, done) { accept(t, pin, '', null, null).then(function () { done(); }).catch(function (e) { done(e.message); }); });
 };
+var DP = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); DP = e; [].forEach.call(document.querySelectorAll('.inst'), function (b) { b.classList.remove('hide'); }); });
+window.addEventListener('appinstalled', function () { DP = null; [].forEach.call(document.querySelectorAll('.inst'), function (b) { b.classList.add('hide'); }); toast('Установлено — значок «АВР Бухгалтерия» на рабочем столе и в меню Пуск'); });
+[].forEach.call(document.querySelectorAll('.inst'), function (b) { b.onclick = function () { if (DP) { DP.prompt(); DP = null; } }; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
