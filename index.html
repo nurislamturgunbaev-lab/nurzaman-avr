@@ -961,12 +961,14 @@ function gFormed() {
   var b = okey($('blk').value), f = flrN($('flr').value), n = okey(String($('num').value).split('/')[0]);
   if (!b && !n) return [];
   var l = LOG.filter(function (x) { return b ? okey(x.blk) === b && (isNaN(f) || flrN(x.flr) === f) : okey(String(x.num).split('/')[0]) === n; });
+  var ty = {}; try { (gather().rows || []).forEach(function (r) { var t = hsType(r.name || ''); if (t) ty[t] = 1; }); } catch (e) {}
+  if (Object.keys(ty).length) l = l.filter(function (x) { return (x.rows || []).some(function (r) { return ty[hsType(r.name || '')]; }); });
   l.sort(function (x, y) { return (dkey(x.date) + x.at) < (dkey(y.date) + y.at) ? 1 : -1; });
   return l.slice(0, 8);
 }
 function gFormedHtml() {
   var l = gFormed(); if (!l.length) return '';
-  return '<b class="t" style="margin-top:8px">Уже сформированные АВР' + ($('blk').value ? ' — блок ' + esc($('blk').value) + ($('flr').value ? ', этаж ' + esc($('flr').value) : '') : '') + '<\/b>' +
+  return '<b class="t" style="margin-top:8px">Уже сформированные АВР по этому виду работ' + ($('blk').value ? ' — блок ' + esc($('blk').value) + ($('flr').value ? ', этаж ' + esc($('flr').value) : '') : '') + '<\/b>' +
     l.map(function (x, i) { return '<details style="background:#fff;border:1px solid #f0c9c2;border-radius:8px;padding:6px 8px;margin:4px 0"><summary style="cursor:pointer">' + esc(x.date) + ' · АВР/дог. №' + esc(x.num || '—') + ' · ' + esc(x.exe || '—') + ' · <b>' + fmt(x.total) + '<\/b><\/summary>' +
       '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">' + (x.rows || []).map(function (r) { return '<tr><td style="border-bottom:1px solid #eee;padding:3px">' + esc(r.name) + '<\/td><td style="border-bottom:1px solid #eee;padding:3px;text-align:right;white-space:nowrap">' + fmt(r.qty) + ' ' + esc(r.unit || '') + (r.price ? ' × ' + fmt(r.price) : '') + '<\/td><\/tr>'; }).join('') + '<\/table>' +
       '<a href="?edit=' + encodeURIComponent(x.key) + '" style="display:inline-block;margin-top:6px;color:#7c2a20;font-weight:bold">✎ Открыть этот АВР для изменения<\/a><\/details>'; }).join('');
