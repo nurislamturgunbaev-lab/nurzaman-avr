@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бухгалтерия — приёмка АВР · Нурзаман</title>
+<meta name="theme-color" content="#141c2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="АВР Бухгалтерия">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../sign/icon-192.png">
+<link rel="apple-touch-icon" href="../sign/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--side:#141c2b;--side2:#1e293b;--gold:#d9a54a;--gold2:#f3e3c2;--bg:#f4f5f8;--card:#fff;--ink:#141c2b;--mut:#6b7280;--line:#e6e8ee;--ok:#22a05b;--okb:#e6f6ec;--bad:#d63b3b;--badb:#fdecec;--wait:#c98a1b;--waitb:#fdf3e1;--blue:#2f5fd0;--blueb:#e8eefc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Montserrat,-apple-system,Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit}
+.hide{display:none!important}
+/* вход */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--side);padding:20px}
+.lg{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:22px;letter-spacing:.3px;display:block;line-height:1.1}
+.brand small{font-size:11px;opacity:.8}
+.lg .brand{justify-content:center;margin-bottom:14px}
+.lg h2{font-size:17px;margin:6px 0 4px}
+.pins{display:flex;gap:10px;justify-content:center;margin:16px 0 8px}
+.pins i{width:52px;height:56px;border:1.5px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:26px;background:#fff}
+.pins i.f{border-color:var(--gold)}
+.pins i.f:after{content:'';width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.kp button{height:54px;border-radius:14px;border:1px solid var(--line);background:#fafbfc;font-size:21px;font-weight:600}
+.kp button:active{background:var(--gold2)}
+.err{color:var(--bad);min-height:20px;font-size:13px;margin-top:6px}
+/* каркас */
+#app{display:flex;min-height:100vh}
+aside{width:236px;background:var(--side);color:#e5e7eb;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;flex-shrink:0}
+aside .brand{color:#fff;margin:0 6px 26px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:12px;background:none;color:#cbd5e1;font-size:14.5px;text-align:left;margin-bottom:4px}
+.nav button.on{background:var(--side2);color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+.nav .n{margin-left:auto;background:#334155;border-radius:10px;padding:1px 8px;font-size:12px}
+.nav .n.r{background:var(--bad);color:#fff}
+.who{margin-top:auto;background:var(--side2);border-radius:14px;padding:12px;font-size:12.5px}
+.who b{display:block;font-size:14px;color:#fff}
+.who button{margin-top:8px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:8px;padding:5px 10px;font-size:12px}
+main{flex:1;min-width:0;padding:22px 24px 40px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.top h1{font-size:23px;margin:0;flex:1}
+.ibtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;position:relative;font-size:18px}
+.ibtn .dot{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 16px;font-weight:600;color:var(--ink)}
+.tabs button span{margin-left:8px;background:#eef0f4;border-radius:10px;padding:1px 8px;font-size:12.5px}
+.tabs button.on{background:var(--side);color:#fff;border-color:var(--side)}
+.tabs button.on span{background:#334155;color:#fff}
+.tabs button.r{background:var(--badb);color:var(--bad);border-color:#f7d0d0}
+.tabs button.r.on{background:var(--bad);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.st{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px}
+.st .ic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#f1f3f7}
+.st small{display:block;color:var(--mut);font-size:12.5px}
+.st b{font-size:24px}
+.st.ok .ic{background:var(--okb)}.st.ok small{color:var(--ok)}
+.st.w .ic{background:var(--waitb)}
+.st.r .ic{background:var(--badb)}.st.r small,.st.r b{color:var(--bad)}
+.flt{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.flt input{flex:1;min-width:200px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.flt select{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;max-width:220px}
+.gbtn{background:var(--gold);color:#1b1306;border:0;border-radius:12px;padding:10px 16px;font-weight:700}
+.gbtn:disabled{opacity:.45}
+.dbtn{background:var(--side);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700;width:100%}
+.wrap{display:flex;gap:16px;align-items:flex-start}
+.tbl{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:720px}
+.wrap.po .c7{display:none}
+th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:11px 10px;border-bottom:1px solid var(--line);background:#fafbfc;position:sticky;top:0}
+td{padding:11px 10px;border-bottom:1px solid #f0f1f4;vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#fafbff}
+tr.row.sel td{background:#fff8ea}
+tr.row.late td{background:#fff3f3}
+tr.row.late:hover td{background:#ffeaea}
+td.num{text-align:right;white-space:nowrap;font-weight:600}
+td b{font-weight:700}
+.sub{color:var(--mut);font-size:12px}
+.red{color:var(--bad);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:9px;padding:4px 10px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.p-ok{background:var(--okb);color:var(--ok)}.p-late{background:var(--badb);color:var(--bad)}.p-wait{background:var(--waitb);color:var(--wait)}.p-sign{background:var(--blueb);color:var(--blue)}.p-rej{background:#f3e8ff;color:#7c3aed}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--side)}
+/* панель */
+.pan{width:390px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.pan .ph{display:flex;align-items:flex-start;gap:8px}
+.pan h3{margin:0;font-size:16px;flex:1;line-height:1.3}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--mut)}
+.ptabs{display:flex;background:#f3f4f7;border-radius:12px;padding:3px;margin:12px 0}
+.ptabs button{flex:1;border:0;background:none;padding:8px;border-radius:10px;font-weight:600;color:var(--mut)}
+.ptabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
+.kv span{color:var(--mut)}
+.lines{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lines div{padding:8px 10px;border-bottom:1px solid #f0f1f4;font-size:12.5px}
+.lines div:last-child{border:0}
+.prev{border:1px solid var(--line);border-radius:12px;overflow:hidden;height:330px;background:#f7f7f9}
+.prev iframe{width:100%;height:100%;border:0}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.acts a,.acts button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 6px;text-align:center;font-weight:600;color:var(--ink);text-decoration:none;font-size:13px}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.box h4{margin:0 0 10px;font-size:15px}
+.box .pins{margin:10px 0 12px;gap:8px}
+.box .pins input{width:48px;height:50px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:22px;-webkit-text-security:disc}
+.box .pins input:focus{outline:none;border-color:var(--gold)}
+.accd{background:var(--okb);color:#13693b;border-radius:12px;padding:12px;font-size:13.5px}
+.tl{position:relative;padding-left:30px}
+.tl .s{position:relative;padding-bottom:14px}
+.tl .s:before{content:'';position:absolute;left:-21px;top:20px;bottom:-2px;width:2px;background:#d7dbe2}
+.tl .s:last-child:before{display:none}
+.tl .s i{position:absolute;left:-30px;top:0;width:20px;height:20px;border-radius:50%;background:#d7dbe2;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
+.tl .s.ok i{background:var(--ok)}.tl .s.ok:before{background:var(--ok)}
+.tl .s.cur i{background:#fff;border:2px solid var(--wait)}.tl .s.cur i:after{content:'';width:8px;height:8px;border-radius:50%;background:var(--wait)}
+.tl .s.bad i{border-color:var(--bad)}.tl .s.bad i:after{background:var(--bad)}
+.tl b{display:block;font-size:13.5px}
+.tl small{color:var(--mut);font-size:12px}
+.tl .s.bad b,.tl .s.bad small{color:var(--bad)}
+.foot{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.foot div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;font-size:12.5px}
+.foot i{font-style:normal;font-size:20px;width:40px;height:40px;border-radius:10px;background:var(--gold2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.load{padding:40px;text-align:center;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--side);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .lg{max-width:380px}
+.cards{display:none}
+/* телефон */
+@media (max-width:1100px){.foot{grid-template-columns:repeat(2,1fr)}.pan{width:340px}}
+@media (max-width:900px){
+  aside{display:none}
+  main{padding:calc(env(safe-area-inset-top) + 12px) 12px 90px}
+  .top h1{font-size:18px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px}
+  .st{padding:10px;gap:10px}.st .ic{width:36px;height:36px;font-size:18px}.st b{font-size:20px}
+  .tabs{flex-wrap:nowrap;overflow:auto;padding-bottom:4px}.tabs button{white-space:nowrap;padding:8px 12px}
+  .flt select{flex:1;max-width:none}
+  .tbl{display:none}.cards{display:block}
+  .cd{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:10px}
+  .cd.late{background:#fff3f3;border-color:#f7d0d0}
+  .cd .m{flex:1;min-width:0}
+  .cd .r1{display:flex;justify-content:space-between;gap:8px}
+  .pan{position:fixed;inset:0;width:auto;max-height:none;border-radius:0;z-index:30;padding:calc(env(safe-area-inset-top) + 14px) 14px 30px}
+  .wrap{display:block}
+  .foot{display:none}
+  .mbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);z-index:20}
+}
+@media (min-width:901px){.mbar{display:none}}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="lg">
+    <div class="brand"><svg width="44" height="40" viewBox="0 0 64 64"><defs><linearGradient id="lg0" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f7b733"/><stop offset="1" stop-color="#e08e00"/></linearGradient></defs><g stroke="url(#lg0)" stroke-width="2.6" stroke-linecap="round"><line x1="21.9" y1="60.1" x2="59.5" y2="54.8"/><line x1="21.7" y1="58.9" x2="52.9" y2="52.0"/><line x1="21.4" y1="57.9" x2="57.7" y2="46.6"/><line x1="21.0" y1="56.8" x2="50.7" y2="44.9"/><line x1="20.5" y1="55.8" x2="54.6" y2="38.9"/><line x1="20.0" y1="54.8" x2="47.4" y2="38.3"/><line x1="19.4" y1="53.9" x2="50.3" y2="31.7"/><line x1="18.7" y1="53.0" x2="43.1" y2="32.3"/><line x1="17.9" y1="52.1" x2="44.9" y2="25.4"/><line x1="17.1" y1="51.4" x2="37.9" y2="27.1"/><line x1="16.2" y1="50.7" x2="38.6" y2="19.9"/><line x1="15.3" y1="50.1" x2="32.0" y2="22.7"/><line x1="14.3" y1="49.5" x2="31.4" y2="15.6"/><line x1="13.3" y1="49.0" x2="25.4" y2="19.4"/><line x1="12.2" y1="48.7" x2="23.7" y2="12.4"/><line x1="11.1" y1="48.4" x2="18.3" y2="17.2"/><line x1="10.0" y1="48.2" x2="15.6" y2="10.6"/><line x1="8.9" y1="48.0" x2="11.0" y2="16.1"/><line x1="7.8" y1="48.0" x2="7.3" y2="10.0"/></g></svg><div style="text-align:left"><b>Нурзаман</b><small>строительная компания</small></div></div>
+    <h2>Бухгалтерия — приёмка АВР</h2>
+    <div class="sub">Введите свой 4-значный пароль</div>
+    <div class="pins" id="lpins"><i></i><i></i><i></i><i></i></div>
+    <div class="err" id="lerr"></div>
+    <div class="kp" id="kp"></div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <aside>
+    <div class="brand"><svg width="44" height="40" viewBox="0 0 64 64"><defs><linearGradient id="lg1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f7b733"/><stop offset="1" stop-color="#e08e00"/></linearGradient></defs><g stroke="url(#lg1)" stroke-width="2.6" stroke-linecap="round"><line x1="21.9" y1="60.1" x2="59.5" y2="54.8"/><line x1="21.7" y1="58.9" x2="52.9" y2="52.0"/><line x1="21.4" y1="57.9" x2="57.7" y2="46.6"/><line x1="21.0" y1="56.8" x2="50.7" y2="44.9"/><line x1="20.5" y1="55.8" x2="54.6" y2="38.9"/><line x1="20.0" y1="54.8" x2="47.4" y2="38.3"/><line x1="19.4" y1="53.9" x2="50.3" y2="31.7"/><line x1="18.7" y1="53.0" x2="43.1" y2="32.3"/><line x1="17.9" y1="52.1" x2="44.9" y2="25.4"/><line x1="17.1" y1="51.4" x2="37.9" y2="27.1"/><line x1="16.2" y1="50.7" x2="38.6" y2="19.9"/><line x1="15.3" y1="50.1" x2="32.0" y2="22.7"/><line x1="14.3" y1="49.5" x2="31.4" y2="15.6"/><line x1="13.3" y1="49.0" x2="25.4" y2="19.4"/><line x1="12.2" y1="48.7" x2="23.7" y2="12.4"/><line x1="11.1" y1="48.4" x2="18.3" y2="17.2"/><line x1="10.0" y1="48.2" x2="15.6" y2="10.6"/><line x1="8.9" y1="48.0" x2="11.0" y2="16.1"/><line x1="7.8" y1="48.0" x2="7.3" y2="10.0"/></g></svg><div><b>Нурзаман</b><small>строительная компания</small></div></div>
+    <div class="nav" id="nav"></div>
+    <div class="who"><span id="whoRole">Бухгалтерия</span><b id="whoName"></b><button id="logout">Выйти</button></div>
+  </aside>
+  <main>
+    <div class="top">
+      <h1>АВР — приёмка бухгалтерией</h1>
+      <button class="ibtn" id="refresh" title="Обновить">⟳</button>
+      <button class="ibtn" id="bell" title="Просроченные">🔔<span class="dot hide" id="bellN"></span></button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="stats" id="stats"></div>
+    <div class="flt">
+      <input id="q" placeholder="🔍 Поиск по № АВР, договору, подрядчику, блоку…">
+      <select id="fObj"><option value="">Объект</option></select>
+      <select id="fExe"><option value="">Подрядчик</option></select>
+      <button class="gbtn" id="bulk" disabled>✓ Принять выбранные</button>
+    </div>
+    <div class="wrap">
+      <div class="tbl"><table><thead><tr><th><input type="checkbox" id="all"></th><th>АВР</th><th>Договор</th><th>Подрядчик</th><th>Объект / блок / этаж</th><th style="text-align:right">Сумма, сом</th><th class="c7">Сформирован</th><th>Срок в бух.</th><th>Статус</th></tr></thead><tbody id="tb"></tbody></table><div id="tmsg" class="load">Загрузка…</div></div>
+      <div class="cards" id="cards"></div>
+      <div class="pan hide" id="pan"></div>
+    </div>
+    <div class="foot">
+      <div><i>📄</i><span><b>Единый реестр</b><br>все сформированные АВР</span></div>
+      <div><i>🛡</i><span><b>Контроль сроков</b><br>3 дня на сдачу в бухгалтерию</span></div>
+      <div><i>🔑</i><span><b>Подпись паролем</b><br>4 цифры = подпись приёма</span></div>
+      <div><i>📊</i><span><b>История</b><br>кто и когда принял</span></div>
+    </div>
+  </main>
+</div>
+<div class="mbar hide" id="mbar"><button class="gbtn" style="width:100%;padding:13px" id="mbulk">✓ Принять выбранные</button></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyp8Fa5xU6sQPjSzkR5eLTnRfueW4qFOVHpWq4BS1hUeNQfCVSLK-Vivs7ruJiPYpQ/exec', SITE = 'W9CnATTjvptvDqpJsiI4X-badjF973Y3';
+var PIN = '', USER = null, ITEMS = [], TAB = 'wait', CUR = null, PTAB = 'data', SEL = {}, DAYS = 3;
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fmt(n) { n = +n || 0; return n ? n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : '—'; }
+function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
+function call(fn, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ site: SITE, fn: fn, args: [a] }) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'Ошибка'); return j.result; }); }
+
+/* ---- вход ---- */
+var KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'], lp = '';
+$('kp').innerHTML = KEYS.map(function (k) { return k ? '<button data-k="' + k + '">' + k + '</button>' : '<span></span>'; }).join('');
+function lpDraw() { [].forEach.call($('lpins').children, function (e, i) { e.className = i < lp.length ? 'f' : ''; }); }
+function lpKey(k) { if (k === '⌫') lp = lp.slice(0, -1); else if (/\d/.test(k) && lp.length < 4) lp += k; lpDraw(); if (lp.length === 4) login(lp); }
+$('kp').onclick = function (e) { var k = e.target.getAttribute('data-k'); if (k) lpKey(k); };
+document.addEventListener('keydown', function (e) { if ($('login').classList.contains('hide')) return; if (/^\d$/.test(e.key)) lpKey(e.key); else if (e.key === 'Backspace') lpKey('⌫'); });
+function login(p) {
+  $('lerr').textContent = 'Проверяю…';
+  call('buhListGh', { pin: p }).then(function (r) { PIN = p; try { sessionStorage.setItem('buhPin', p); } catch (e) {} got(r); $('login').classList.add('hide'); $('app').classList.remove('hide'); $('lerr').textContent = ''; })
+    .catch(function (e) { $('lerr').textContent = e.message; lp = ''; lpDraw(); try { sessionStorage.removeItem('buhPin'); } catch (x) {} });
+}
+$('logout').onclick = function () { try { sessionStorage.removeItem('buhPin'); } catch (e) {} location.reload(); };
+try { var sp = sessionStorage.getItem('buhPin'); if (sp) { lp = sp; lpDraw(); login(sp); } } catch (e) {}
+
+/* ---- данные ---- */
+function parseTitle(f) {
+  var t = f.title || '';
+  if (!f.contract) { var m = t.match(/№\s*([\w\/.-]+)/); if (m) f.contract = m[1]; }
+  if (!f.executor) f.executor = t.replace(/^АВР\s*/i, '').replace(/№\s*[\w\/.-]+/, '').replace(/\d{1,2}\.\d{1,2}\.\d{2,4}.*$/, '').replace(/\s+/g, ' ').trim();
+  if (!f.date) { var d = t.match(/\d{1,2}\.\d{1,2}\.\d{4}/); if (d) f.date = d[0]; }
+  return f;
+}
+function got(r) {
+  USER = r.user; DAYS = r.days || 3; ITEMS = (r.items || []).map(parseTitle);
+  $('whoName').textContent = USER.name; $('whoRole').textContent = USER.role === 'boss' ? 'Руководитель' : 'Бухгалтерия';
+  var objs = {}, exes = {}; ITEMS.forEach(function (f) { if (f.object) objs[f.object] = 1; if (f.executor) exes[f.executor] = 1; });
+  fillSel('fObj', 'Объект', objs); fillSel('fExe', 'Подрядчик', exes);
+  if (CUR) CUR = ITEMS.filter(function (x) { return x.title === CUR.title; })[0] || null;
+  draw();
+}
+function fillSel(id, ph, o) { var s = $(id), v = s.value; s.innerHTML = '<option value="">' + ph + '</option>' + Object.keys(o).sort().map(function (k) { return '<option>' + esc(k) + '</option>'; }).join(''); s.value = v; }
+function load() { $('refresh').textContent = '…'; call('buhListGh', { pin: PIN }).then(got).catch(function (e) { toast(e.message); }).then(function () { $('refresh').textContent = '⟳'; }); }
+$('refresh').onclick = load;
+setInterval(function () { if (PIN && !document.hidden) load(); }, 180000);
+
+/* ---- статусы ---- */
+function dueTxt(f) {
+  if (!f.due) return '—';
+  var d = f.due.split(' ')[0];
+  if (f.acc) return d + (f.acc.late ? '<div class="red">принят с опозданием ' + f.acc.late + ' дн.</div>' : '<div class="sub">в срок</div>');
+  var left = Math.ceil((f.dueTs - Date.now()) / 864e5);
+  if (f.late) return '<span class="red">' + d + '<br>(−' + f.late + ' дн.)</span>';
+  return d + '<div class="sub">(' + (left <= 0 ? 'сегодня' : left + ' дн.') + ')</div>';
+}
+function pill(f) {
+  if (f.acc) return '<span class="pill p-ok">✓ Принят</span>';
+  if (f.late) return '<span class="pill p-late">⚠ Просрочка</span>';
+  if (/Отклон/.test(f.sign)) return '<span class="pill p-rej">✕ Отклонён</span>';
+  if (/На подписи/.test(f.sign)) return '<span class="pill p-sign">✍ На подписи</span>';
+  return '<span class="pill p-wait">⌛ Ожидает приёма</span>';
+}
+function shortT(f) { var m = (f.title || '').match(/№\s*[\w\/.-]+/); return m ? 'АВР ' + m[0] : f.contract ? 'АВР №' + f.contract : 'АВР'; }
+function place(f) { return [f.object, f.block ? 'Блок ' + f.block : '', f.floor ? 'Этаж ' + f.floor : ''].filter(Boolean).join(' / ') || '—'; }
+
+/* ---- отрисовка ---- */
+function inTab(f, t) { return t === 'all' ? true : t === 'acc' ? !!f.acc : t === 'late' ? !f.acc && f.late > 0 : t === 'wait' ? !f.acc : true; }
+function filtered() {
+  var q = $('q').value.trim().toLowerCase(), o = $('fObj').value, e = $('fExe').value;
+  return ITEMS.filter(function (f) { if (!inTab(f, TAB)) return false; if (o && f.object !== o) return false; if (e && f.executor !== e) return false;
+    if (q && [f.title, f.contract, f.executor, f.object, f.block, f.floor, f.lines].join(' ').toLowerCase().indexOf(q) < 0) return false; return true; });
+}
+function draw() {
+  var c = { all: ITEMS.length, wait: 0, late: 0, acc: 0 }; ITEMS.forEach(function (f) { if (f.acc) c.acc++; else { c.wait++; if (f.late) c.late++; } });
+  var T = [['wait', 'Ожидают приёма', c.wait], ['late', 'Просрочка', c.late], ['acc', 'Приняты', c.acc], ['all', 'Все АВР', c.all]];
+  $('tabs').innerHTML = T.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (TAB === t[0] ? 'on ' : '') + (t[0] === 'late' ? 'r' : '') + '">' + t[1] + '<span>' + t[2] + '</span></button>'; }).join('');
+  $('nav').innerHTML = T.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (TAB === t[0] ? 'on' : '') + '">' + { wait: '⌛', late: '⚠', acc: '✓', all: '📄' }[t[0]] + ' ' + t[1] + '<span class="n ' + (t[0] === 'late' && t[2] ? 'r' : '') + '">' + t[2] + '</span></button>'; }).join('');
+  $('stats').innerHTML = '<div class="st"><div class="ic">📄</div><div><small>Всего АВР</small><b>' + c.all + '</b></div></div><div class="st ok"><div class="ic">✅</div><div><small>Приняты</small><b>' + c.acc + '</b></div></div>' +
+    '<div class="st w"><div class="ic">⌛</div><div><small>Ожидают приёма</small><b>' + c.wait + '</b></div></div><div class="st r"><div class="ic">⚠️</div><div><small>Просрочка (> ' + DAYS + ' дн.)</small><b>' + c.late + '</b></div></div>';
+  $('bellN').textContent = c.late; $('bellN').classList.toggle('hide', !c.late);
+  var L = filtered();
+  $('tb').innerHTML = L.map(function (f, i) { var id = ITEMS.indexOf(f);
+    return '<tr class="row' + (!f.acc && f.late ? ' late' : '') + (CUR === f ? ' sel' : '') + '" data-i="' + id + '"><td>' + (f.acc ? '' : '<input type="checkbox" data-c="' + id + '"' + (SEL[f.title] ? ' checked' : '') + '>') + '</td>' +
+      '<td><b>' + esc(shortT(f)) + '</b><div class="sub">' + esc(f.date || '') + '</div></td><td>' + esc(f.contract || '—') + '</td><td>' + esc(f.executor || '—') + '</td><td>' + esc(place(f)) + '</td>' +
+      '<td class="num">' + fmt(f.total) + '</td><td class="c7">' + esc((f.created || '').split(' ')[0]) + '</td><td>' + dueTxt(f) + '</td><td>' + pill(f) + '</td></tr>'; }).join('');
+  $('cards').innerHTML = L.map(function (f) { var id = ITEMS.indexOf(f);
+    return '<div class="cd' + (!f.acc && f.late ? ' late' : '') + '" data-i="' + id + '">' + (f.acc ? '' : '<input type="checkbox" data-c="' + id + '"' + (SEL[f.title] ? ' checked' : '') + '>') + '<div class="m"><div class="r1"><b>' + esc(shortT(f)) + ' · ' + esc(f.executor || '—') + '</b>' + pill(f) + '</div>' +
+      '<div class="sub">' + esc(place(f)) + '</div><div class="r1" style="margin-top:6px"><span>Сумма: <b>' + fmt(f.total) + '</b></span><span>' + dueTxt(f).replace(/<br>/g, ' ').replace(/<div class="sub">|<\/div>/g, ' ') + '</span></div></div></div>'; }).join('') || '<div class="empty">Нет АВР</div>';
+  $('tmsg').className = L.length ? 'hide' : 'empty'; $('tmsg').textContent = 'Нет АВР в этом разделе';
+  var n = Object.keys(SEL).length; $('bulk').disabled = !n; $('bulk').textContent = '✓ Принять выбранные' + (n ? ' (' + n + ')' : ''); $('mbulk').textContent = $('bulk').textContent; $('mbar').classList.toggle('hide', !n);
+  $('all').checked = L.length && L.filter(function (f) { return !f.acc; }).every(function (f) { return SEL[f.title]; });
+  drawPan();
+}
+function tabClick(e) { var b = e.target.closest('[data-t]'); if (b) { TAB = b.getAttribute('data-t'); draw(); } }
+$('tabs').onclick = tabClick; $('nav').onclick = tabClick;
+$('bell').onclick = function () { TAB = 'late'; draw(); };
+['q', 'fObj', 'fExe'].forEach(function (id) { $(id).oninput = draw; });
+function listClick(e) {
+  var c = e.target.getAttribute('data-c'); if (c != null) { var f = ITEMS[+c]; if (e.target.checked) SEL[f.title] = 1; else delete SEL[f.title]; draw(); return; }
+  var r = e.target.closest('[data-i]'); if (r) { CUR = ITEMS[+r.getAttribute('data-i')]; PTAB = 'data'; draw(); }
+}
+$('tb').onclick = listClick; $('cards').onclick = listClick;
+$('all').onclick = function () { var on = this.checked; filtered().forEach(function (f) { if (f.acc) return; if (on) SEL[f.title] = 1; else delete SEL[f.title]; }); draw(); };
+
+/* ---- панель АВР ---- */
+function prevUrl(u) { var m = String(u || '').match(/\/d\/([\w-]+)/); return m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : ''; }
+function dlUrl(u) { var m = String(u || '').match(/\/d\/([\w-]+)/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : u; }
+function drawPan() {
+  var p = $('pan'); document.querySelector('.wrap').classList.toggle('po', !!CUR); if (!CUR) { p.classList.add('hide'); return; } p.classList.remove('hide'); var f = CUR;
+  var h = '<div class="ph"><h3>' + esc(shortT(f)) + '<div class="sub">' + esc(f.executor || '') + '</div></h3>' + (!f.acc && f.late ? '<span class="pill p-late">⚠ −' + f.late + ' дн.</span>' : f.acc ? '<span class="pill p-ok">✓ Принят</span>' : '') + '<button class="x" id="pX">×</button></div>';
+  h += '<div class="ptabs">' + [['data', 'Данные'], ['file', 'Файл (АВР)'], ['hist', 'История']].map(function (t) { return '<button data-p="' + t[0] + '" class="' + (PTAB === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var pdf = f.pdfUrl || f.docxUrl || f.htmlUrl;
+  if (PTAB === 'data') {
+    h += '<div class="kv"><span>Документ</span><b>' + esc(f.title.replace(/^sg:/, 'Подписи: ')) + '</b><span>Договор</span><div>' + esc(f.contract || '—') + '</div><span>Подрядчик</span><div>' + esc(f.executor || '—') + '</div><span>Объект</span><div>' + esc(place(f)) + '</div>' +
+      '<span>Дата АВР</span><div>' + esc(f.date || '—') + '</div><span>Сумма</span><b>' + fmt(f.total) + ' сом</b><span>Сформирован</span><div>' + esc(f.created || '—') + '</div><span>Срок в бух.</span><div' + (!f.acc && f.late ? ' class="red"' : '') + '>' + esc(f.due || '—') + (!f.acc && f.late ? ' (просрочка ' + f.late + ' дн.)' : '') + '</div></div>';
+    var ls = String(f.lines || '').split('\n').filter(function (x) { return x.trim() && x !== f.title; });
+    if (ls.length) h += '<div class="lines">' + ls.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>';
+  } else if (PTAB === 'file') {
+    h += prevUrl(f.pdfUrl || f.docxUrl) ? '<div class="prev"><iframe src="' + prevUrl(f.pdfUrl || f.docxUrl) + '" allow="autoplay"></iframe></div>' : '<div class="empty">Файла нет</div>';
+  } else {
+    h += '<div class="lines">' + (f.acc ? '<div>✓ Принят: ' + esc(f.acc.by) + ' — ' + new Date(f.acc.at).toLocaleString('ru-RU') + (f.acc.note ? '<br>' + esc(f.acc.note) : '') + '</div>' : '') +
+      '<div>✍ Подписи: ' + esc(f.sign) + (f.waiting ? '<br>Ждём: ' + esc(f.waiting) : '') + '</div><div>📄 Сформирован: ' + esc(f.created || '—') + '</div></div>';
+  }
+  if (pdf) h += '<div class="acts"><a href="' + esc(pdf) + '" target="_blank" rel="noopener">👁 Открыть</a><a href="' + esc(dlUrl(f.pdfUrl || pdf)) + '" target="_blank" rel="noopener">⬇ Скачать</a><a href="' + esc(pdf) + '" target="_blank" rel="noopener">🖨 Печать</a></div>';
+  if (f.acc) h += '<div class="box"><h4>Приёмка в бухгалтерии</h4><div class="accd">✓ Бухгалтерия взяла документ<br><b>' + esc(f.acc.by) + '</b> · ' + new Date(f.acc.at).toLocaleString('ru-RU') + (f.acc.late ? '<br><span class="red">с опозданием ' + f.acc.late + ' дн.</span>' : '') + '</div>' + (USER && USER.role === 'boss' ? '<button class="gbtn" style="margin-top:10px;width:100%;background:#fff;border:1px solid var(--line)" id="pUndo">Отменить приём</button>' : '') + '</div>';
+  else h += '<div class="box"><h4>Приёмка в бухгалтерии</h4><div class="sub">🔒 Подтвердить приём АВР (от имени: ' + esc(USER ? USER.name : '') + ')</div><div class="pins" id="pp">' + [0, 1, 2, 3].map(function (i) { return '<input inputmode="numeric" maxlength="1" data-n="' + i + '" autocomplete="off">'; }).join('') + '</div><input id="pNote" placeholder="Комментарий (необязательно)" style="width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px"><button class="dbtn" id="pAcc">✓ Принять и подписать</button><div class="err" id="pErr"></div></div>';
+  var sg = /Подписан/.test(f.sign) && !/На подписи/.test(f.sign), rej = /Отклон/.test(f.sign);
+  h += '<div class="box"><h4>Статус подписей</h4><div class="tl">' +
+    '<div class="s ok"><i>✓</i><b>Сформирован</b><small>' + esc(f.created || '—') + '</small></div>' +
+    '<div class="s ' + (sg ? 'ok' : rej ? 'cur bad' : 'cur') + '"><i>' + (sg ? '✓' : '') + '</i><b>' + (sg ? 'Подписан' : rej ? 'Отклонён' : f.signId || /подпис/i.test(f.sign) ? esc(f.sign) : 'Подписание (тех. отдел)') + '</b><small>' + esc(f.waiting ? 'Ждём: ' + f.waiting : '') + '</small></div>' +
+    (f.acc ? '<div class="s ok"><i>✓</i><b>Принят бухгалтерией</b><small>' + esc(f.acc.by) + ' · ' + new Date(f.acc.at).toLocaleString('ru-RU') + '</small></div>'
+      : '<div class="s cur' + (f.late ? ' bad' : '') + '"><i></i><b>Ожидает приёмки (Бухгалтерия)</b><small>Срок: до ' + esc(f.due || '—') + (f.late ? ' (−' + f.late + ' дн. просрочка)' : '') + '</small></div>') + '</div></div>';
+  p.innerHTML = h;
+  $('pX').onclick = function () { CUR = null; draw(); };
+  [].forEach.call(p.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { PTAB = b.getAttribute('data-p'); drawPan(); }; });
+  var pp = $('pp'); if (pp) {
+    var ins = pp.querySelectorAll('input');
+    [].forEach.call(ins, function (inp, i) { inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(-1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); if (i === 3 && inp.value) $('pAcc').focus(); };
+      inp.onkeydown = function (e) { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); if (e.key === 'Enter') $('pAcc').click(); }; });
+    $('pAcc').onclick = function () { var pin = [].map.call(ins, function (x) { return x.value; }).join(''); if (pin.length !== 4) { $('pErr').textContent = 'Введите 4 цифры'; return; } accept([f.title], pin, $('pNote').value, $('pErr'), this); };
+  }
+  var u = $('pUndo'); if (u) u.onclick = function () { askPin('Отменить приём этого АВР?', function (pin, done) { call('buhUndoGh', { pin: pin, title: f.title }).then(function () { done(); toast('Приём отменён'); load(); }).catch(function (e) { done(e.message); }); }); };
+}
+function accept(titles, pin, note, errEl, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Подписываю…'; }
+  return call('buhAcceptGh', { pin: pin, titles: titles, note: note || '' }).then(function (r) {
+    (r.done || []).forEach(function (d) { ITEMS.forEach(function (f) { if (f.title === d.title) f.acc = d.acc; }); delete SEL[d.title]; });
+    toast('✓ Принято: ' + (r.done || []).length + ' АВР — записано «Бухгалтерия взяла документ»'); draw(); return true;
+  }).catch(function (e) { if (errEl) errEl.textContent = e.message; if (btn) { btn.disabled = false; btn.textContent = '✓ Принять и подписать'; } throw e; });
+}
+/* общий ввод пароля (массовый приём / отмена) */
+function askPin(title, cb) {
+  var m = document.createElement('div'); m.className = 'modal'; var v = '';
+  m.innerHTML = '<div class="lg"><h2>' + esc(title) + '</h2><div class="sub">Подпишите своим 4-значным паролем</div><div class="pins"><i></i><i></i><i></i><i></i></div><div class="err"></div><div class="kp">' + KEYS.map(function (k) { return k ? '<button data-k="' + k + '">' + k + '</button>' : '<span></span>'; }).join('') + '</div><button class="gbtn" style="margin-top:12px;width:100%;background:#eef0f4" data-x="1">Отмена</button></div>';
+  document.body.appendChild(m); var pins = m.querySelectorAll('.pins i'), er = m.querySelector('.err');
+  function dr() { [].forEach.call(pins, function (e, i) { e.className = i < v.length ? 'f' : ''; }); }
+  function key(k) { if (k === '⌫') v = v.slice(0, -1); else if (v.length < 4) v += k; dr(); if (v.length === 4) { er.textContent = 'Подписываю…'; cb(v, function (err) { if (err) { er.textContent = err; v = ''; dr(); } else close(); }); } }
+  function kd(e) { if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Escape') close(); }
+  function close() { document.removeEventListener('keydown', kd); m.remove(); }
+  document.addEventListener('keydown', kd);
+  m.onclick = function (e) { var k = e.target.getAttribute('data-k'); if (k) key(k); if (e.target.getAttribute('data-x') || e.target === m) close(); };
+}
+$('bulk').onclick = $('mbulk').onclick = function () {
+  var t = Object.keys(SEL); if (!t.length) return;
+  askPin('Принять ' + t.length + ' АВР', function (pin, done) { accept(t, pin, '', null, null).then(function () { done(); }).catch(function (e) { done(e.message); }); });
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
