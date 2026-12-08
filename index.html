@@ -973,12 +973,19 @@ function gFormedHtml() {
 }
 function gShow(st, wr, h, again) {
   var g = gBox();
-  if (st.length) { g.className = 'gd stop'; g.innerHTML = gList('⛔ Сторож переплат: акт заблокирован', st) + (wr.length ? gList('Предупреждения', wr) : '') + gFormedHtml() + '<div style="margin-top:8px">Исправьте цену, объём, блок/этаж или исполнителя — после исправления акт проверится снова.<\/div>' + '<button type="button" id="gForce" style="margin-top:10px;width:100%;background:#fff;border:2px solid #c0392b;color:#c0392b;font-weight:bold">⚠ Всё равно сформировать / напечатать<\/button>';
+  if (st.length) { g.className = 'gd stop'; g.innerHTML = gList('⛔ Сторож переплат: акт заблокирован', st) + (wr.length ? gList('Предупреждения', wr) : '') + gFormedHtml() + '<div style="margin-top:8px">Исправьте цену, объём, блок/этаж или исполнителя — после исправления акт проверится снова.<\/div>' + '<button type="button" id="gForce" style="margin-top:10px;width:100%;background:#fff;border:2px solid #c0392b;color:#c0392b;font-weight:bold">⚠ Разрешить по паролю руководителя<\/button>';
     var f = $('gForce'); if (f) f.onclick = function () {
-      var why = prompt('Акт с нарушениями. Почему формируете принудительно? (будет отмечено в акте журнала)', ''); if (why === null) return;
-      GOK = h; GFORCE = { h: h, why: why || 'без причины', stops: st };
-      g.className = 'gd warn'; g.innerHTML = '<b class="t">⚠ Сформировано принудительно<\/b>Причина: ' + esc(GFORCE.why) + gFormedHtml();
-      if (GLAST && document.body.contains(GLAST)) GLAST.click(); }; }
+      var why = prompt('Акт с нарушениями. Разрешить его может только руководитель.\n\nПричина (обязательно):', ''); if (why === null) return;
+      if (String(why).trim().length < 5) { alert('Укажите причину подробнее.'); return; }
+      var pin = prompt('Пароль руководителя (4 цифры):', ''); if (pin === null) return;
+      f.disabled = true; f.textContent = 'Проверяю пароль…'; var a = gather();
+      fetch(GUARD_URL, { method: 'POST', body: JSON.stringify({ site: SIGN_SITE, fn: 'avrForceGh', args: [{ pin: String(pin).trim(), why: why, num: a.num, date: a.date, exe: a.exe, obj: a.objBase, blk: a.blk, flr: a.flr, stops: st.join(' | ') }] }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) throw new Error(j.error || 'Отказано');
+          GOK = h; GFORCE = { h: h, why: why + ' (разрешил: ' + j.result.by + ')', stops: st };
+          g.className = 'gd warn'; g.innerHTML = '<b class="t">⚠ Разрешено руководителем: ' + esc(j.result.by) + '<\/b>Причина: ' + esc(why) + gFormedHtml();
+          if (GLAST && document.body.contains(GLAST)) GLAST.click();
+        }).catch(function (e) { f.disabled = false; f.textContent = '⚠ Разрешить по паролю руководителя'; alert('⛔ ' + e.message + '\nАкт не сформирован.'); }); }; }
   else if (wr.length) { g.className = 'gd warn'; g.innerHTML = gList('🛡 Нарушений нет, но есть предупреждения', wr) + (again ? '<div style="margin-top:6px"><b>Нажмите кнопку ещё раз.<\/b><\/div>' : ''); }
   else { g.className = 'gd okk'; g.innerHTML = '<b class="t">🛡 Сторож: нарушений нет<\/b>Повторов, превышений проекта и цен выше договора не найдено.' + (again ? ' <b>Нажмите кнопку ещё раз.<\/b>' : ''); }
   g.scrollIntoView({ behavior: 'smooth', block: 'center' });
