@@ -1,0 +1,32 @@
+name: Программа для ПК — АВР Бухгалтерия
+on:
+  push:
+    branches: [main]
+    paths: ['pc/**', 'buh/buh-512.png', '.github/workflows/buh-pc.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Сборка .exe со значком
+        run: |
+          go install github.com/tc-hib/go-winres@v0.3.3
+          cd pc
+          cp ../buh/buh-512.png icon.png
+          ~/go/bin/go-winres simply --icon icon.png --manifest gui --product-name "АВР Бухгалтерия" --file-description "АВР Бухгалтерия — приёмка АВР Нурзаман" --product-version 1.0.0.0 --file-version 1.0.0.0
+          mkdir -p ../buh/download
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui -s -w" -o ../buh/download/AVR-Buhgalteriya.exe .
+          rm -f icon.png rsrc_windows_*.syso
+      - name: Сохранить в репозиторий
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add buh/download/AVR-Buhgalteriya.exe
+          git diff --cached --quiet || git commit -m "Сборка: АВР Бухгалтерия.exe"
+          git push
