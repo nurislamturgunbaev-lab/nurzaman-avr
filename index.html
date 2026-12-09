@@ -95,6 +95,9 @@ details summary{cursor:pointer;color:var(--acc);font-weight:bold}
 .adm table{width:100%;border-collapse:collapse;font-size:13px}.adm td{border-bottom:1px solid var(--line);padding:5px 4px;vertical-align:top}.adm .st{font-weight:bold}.adm .st.ok{color:#2e7d32}.adm .st.no{color:var(--warn)}.adm small{color:var(--muted)}
 @media print{@page{size:A4;margin:0}html,body{height:auto;background:#fff}body>*:not(#sheet){display:none!important}#sheet{position:static;min-height:0;width:100%}}
 #sheet{min-height:0}
+.cur{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;font-size:14px}
+.cur label{display:flex;gap:6px;align-items:center;margin:0;font-weight:600}
+.cur input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -136,6 +139,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:bold}
   <div class="row2"><button class="add" id="addRow" type="button">+ Добавить работу</button><button class="add" id="addExtra" type="button">+ Доп. работы</button></div>
   <div class="muted" id="mode" style="margin-top:6px"></div>
   <label class="tax"><input type="checkbox" id="tax"> Добавить единый налог (4%) — сумма делится на 96%</label>
+  <div class="cur" id="curBox"><span>Валюта акта:</span><label><input type="radio" name="cur" value="KGS" checked> сом</label><label><input type="radio" name="cur" value="USD"> $ доллар США</label></div>
   <div class="total"><span>Итого</span><span id="total">0</span></div>
   <div class="muted" id="words"></div>
 </div>
@@ -215,6 +219,9 @@ var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function clean(x) { return String(x || '').replace(/\s+/g, ' ').trim().replace(/^ИП\s+/i, '').trim(); }
 function num(s) { if (s == null) return NaN; s = String(s).replace(/[\s ]/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); }
+function curV() { var e = document.querySelector('input[name=cur]:checked'); return e ? e.value : 'KGS'; }
+function setCur(c) { var e = document.querySelector('input[name=cur][value="' + (c === 'USD' ? 'USD' : 'KGS') + '"]'); if (e) e.checked = true; }
+function cSym(c) { return (c || curV()) === 'USD' ? ' $' : ' сом'; }
 function fmt(n) { if (n === '' || n == null || isNaN(n)) return ''; return (Math.round(n * 100) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).replace(/ /g, ' '); }
 function okey(s) { return String(s || '').toLowerCase().replace(/[«»"'“”]/g, '').replace(/\s+/g, ' ').trim(); }
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -226,9 +233,9 @@ function parseLine(line) {
   var N = '(\\d[\\d\\s\\u00a0]*(?:[.,]\\d+)?)', m;
   m = t.match(new RegExp('^(.*\\S)\\s+[-–—]\\s+' + N + '\\s*([^\\s\\d×xх*][^×xх*]*?)?\\s*[×xх*]\\s*' + N + '\\s*$'));
   if (m) return { name: m[1].trim(), qty: num(m[2]), unit: (m[3] || '').trim().replace(/\.$/, ''), price: num(m[4]) };
-  m = t.match(new RegExp('^(.*\\S)\\s+[-–—]\\s+' + N + '\\s*за\\s+(.+)$'));
+  m = t.match(new RegExp('^(.*\\S)\\s+[-–—]\\s+' + N + '\\s*(?:\\$|сом|долл\\.?)?\\s*за\\s+(.+)$'));
   if (m) return { name: m[1].trim(), qty: NaN, unit: m[3].trim(), price: num(m[2]) };
-  m = t.match(new RegExp('^(.*\\S)\\s+[-–—]\\s+' + N + '\\s*(?:сом)?$'));
+  m = t.match(new RegExp('^(.*\\S)\\s+[-–—]\\s+' + N + '\\s*(?:сом|\\$)?$'));
   if (m && m[1].length > 3) return { name: m[1].trim(), qty: 1, unit: 'компл.', price: num(m[2]) };
   return { name: t, qty: NaN, unit: '', price: NaN };
 }
@@ -321,6 +328,7 @@ $('list').addEventListener('click', function (e) {
 
 function pick(k) {
   K = k;
+  try { setCur(/\d\s*\$|\$\s*\d|доллар|USD/i.test(JSON.stringify(k.parts || k)) ? 'USD' : 'KGS'); } catch (e) {}
   $('q').value = k.raw;
   $('cWho').textContent = k.raw;
   $('cMeta').textContent = ['Договор №' + k.num, k.date ? 'от ' + k.date : '', k.obj].filter(Boolean).join(' · ');
@@ -421,8 +429,9 @@ function renderRows() {
 }
 function totalSum() { var t = 0; ROWS.forEach(function (r) { var s = rowSum(r); if (!isNaN(s)) t += s; }); return Math.round(t * 100) / 100; }
 function withTax(t) { return $('tax').checked ? Math.round(t / 0.96 * 100) / 100 : t; }
-function total() { var t = withTax(totalSum()); $('total').textContent = fmt(t) || '0'; $('words').textContent = t ? 'Сумма прописью: ' + words(t) : ''; }
+function total() { var t = withTax(totalSum()); $('total').textContent = (fmt(t) || '0') + cSym(); $('words').textContent = t ? 'Сумма прописью: ' + words(t) : ''; }
 $('tax').addEventListener('change', total);
+[].forEach.call(document.querySelectorAll('input[name=cur]'), function (e) { e.addEventListener('change', function () { total(); preview(); }); });
 $('rows').addEventListener('input', function (e) {
   var w = e.target.closest('.w'); if (!w || !e.target.dataset.k) return;
   var r = ROWS[+w.dataset.i]; r[e.target.dataset.k] = e.target.value;
@@ -437,7 +446,8 @@ $('addRow').addEventListener('click', addRow);
 $('addExtra').addEventListener('click', addExtra);
 
 /* ---------- сумма прописью ---------- */
-function words(n) {
+function words(n, cur) {
+  cur = cur || curV();
   var som = Math.floor(n), tyy = Math.round((n - som) * 100);
   var U = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'], UF = ['', 'одна', 'две'];
   var T = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
@@ -451,6 +461,7 @@ function words(n) {
     while (x > 0) { var t = x % 1000; if (t) parts.unshift(tri(t, g[i][3]) + (i ? ' ' + form(t, g[i][0], g[i][1], g[i][2]) : '')); x = Math.floor(x / 1000); i++; }
     s = parts.join(' ');
   }
+  if (cur === 'USD') return s + ' ' + form(som, 'доллар', 'доллара', 'долларов') + ' США ' + ('0' + tyy).slice(-2) + ' ' + form(tyy, 'цент', 'цента', 'центов');
   return s + ' сом ' + ('0' + tyy).slice(-2) + ' тыйын';
 }
 
@@ -551,7 +562,7 @@ function gather() {
   a.accept.forEach(function (x) { if (x.name) { x.sid = sid++; a.signers.push({ name: x.name, role: x.role.replace(/:$/, ''), idx: x.sid }); } });
   a.obj = a.objBase + (a.blk ? ', ' + (/^блок/i.test(a.blk) ? a.blk : 'блок ' + a.blk) : '') + (a.flr ? ', ' + (/^\d+$/.test(a.flr) ? a.flr + ' этаж' : a.flr) : '');
   a.net = 0; a.rows.forEach(function (r) { a.net += r.sum; }); a.net = Math.round(a.net * 100) / 100;
-  a.taxOn = $('tax').checked; a.total = a.taxOn ? Math.round(a.net / 0.96 * 100) / 100 : a.net; a.tax = Math.round((a.total - a.net) * 100) / 100;
+  a.cur = curV(); a.taxOn = $('tax').checked; a.total = a.taxOn ? Math.round(a.net / 0.96 * 100) / 100 : a.net; a.tax = Math.round((a.total - a.net) * 100) / 100;
   a.head = ('Акт выполненных работ ' + (a.title ? a.title + ' ' : '') + (a.num ? 'на основании договора №' + a.num : '')).trim();
   return a;
 }
@@ -563,7 +574,7 @@ function collect() {
   if (e) return null;
   saveSig();
   a.work = (a.title || (a.rows[0] && a.rows[0].name) || '').slice(0, 50).trim();
-  a.file = (a.date + ' — АВР' + (a.num ? ' №' + a.num : '') + ' — ' + clean(a.exe) + (a.blk ? ' — бл.' + a.blk : '') + (a.flr ? ' эт.' + a.flr : '') + ' — ' + a.work).replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  a.file = (a.date + ' — АВР' + (a.num ? ' №' + a.num : '') + ' — ' + clean(a.exe) + (a.blk ? ' — бл.' + a.blk : '') + (a.flr ? ' эт.' + a.flr : '') + ' — ' + a.work + (a.cur === 'USD' ? ' (USD)' : '')).replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
   return a;
 }
 
@@ -583,8 +594,8 @@ function sheetHtml(a, marks) {
     '<p class="c" style="margin:22px 0 0"><i>по объекту: ' + esc(a.obj) + '<\/i><\/p>' +
     '<p class="c" style="margin:10px 0 0;font-weight:700">' + esc(a.head) + '<\/p>' +
     '<p class="r" style="margin:8px 0 0">' + esc(a.date) + '<\/p>' +
-    '<table><tr><th style="width:34px">№ п/п<\/th><th>Наименование работ<\/th><th style="width:70px">Ед. изм.<\/th><th style="width:52px">Кол-во<\/th><th style="width:96px">Стоимость работы<\/th><th style="width:96px">Итого<\/th><\/tr>' + rows + foot + '<\/table>' +
-    '<p style="margin-top:22px">Всего выполнено работ на сумму: ' + esc(words(a.total)) + '<\/p>' +
+    '<table><tr><th style="width:34px">№ п/п<\/th><th>Наименование работ<\/th><th style="width:70px">Ед. изм.<\/th><th style="width:52px">Кол-во<\/th><th style="width:96px">Стоимость работы' + (a.cur === 'USD' ? ', $' : ', сом') + '<\/th><th style="width:96px">Итого' + (a.cur === 'USD' ? ', $' : ', сом') + '<\/th><\/tr>' + rows + foot + '<\/table>' +
+    '<p style="margin-top:22px">Всего выполнено работ на сумму: ' + esc(words(a.total, a.cur)) + '<\/p>' +
     '<div class="grp">Работы приняли:<\/div>' + acc +
     '<div class="grp">Работы сдал:<\/div>' +
     '<div class="sg2"><span>Исполнитель<\/span><span class="ln2">' + mk(a.exeSid) + '<\/span><span class="nm">' + esc(a.exe) + (a.giver ? ', ' + esc(a.giver) : '') + '<\/span><\/div>' + extraHtml(a, marks);
@@ -621,7 +632,7 @@ function makeDocx(a) {
   var apRows = [new D.TableRow({ children: [new D.TableCell({ columnSpan: 3, width: { size: 6100, type: D.WidthType.DXA }, borders: { top: NB, left: NB, right: NB, bottom: NB }, children: [para([run('Утверждаю', { b: true })], null, 80)] })] })];
   a.approve.forEach(function (x) { apRows.push(sigRow(AW, [x.role, '__', x.name], false)); });
   var head = new D.Table({ borders: NOB, alignment: D.AlignmentType.RIGHT, width: { size: 6100, type: D.WidthType.DXA }, columnWidths: AW, rows: apRows });
-  var trs = [new D.TableRow({ tableHeader: true, children: ['№ п/п', 'Наименование работ', 'Ед. изм.', 'Кол-во', 'Стоимость работы', 'Итого'].map(function (t, i) { return cell(t, { b: true, w: W[i] }); }) })];
+  var trs = [new D.TableRow({ tableHeader: true, children: ['№ п/п', 'Наименование работ', 'Ед. изм.', 'Кол-во', 'Стоимость работы' + (a.cur === 'USD' ? ', $' : ', сом'), 'Итого' + (a.cur === 'USD' ? ', $' : ', сом')].map(function (t, i) { return cell(t, { b: true, w: W[i] }); }) })];
   var d1 = 0, d2 = 0;
   a.rows.forEach(function (r) {
     var no = r.extra ? ++d2 : ++d1;
@@ -647,7 +658,7 @@ function makeDocx(a) {
         para([run(a.head, { b: true, s: 12 })], C),
         para([run(a.date)], D.AlignmentType.RIGHT, 80),
         works,
-        new D.Paragraph({ children: [run('Всего выполнено работ на сумму: '), run(words(a.total), { b: true })], spacing: { before: 200, after: 200 } }),
+        new D.Paragraph({ children: [run('Всего выполнено работ на сумму: '), run(words(a.total, a.cur), { b: true })], spacing: { before: 200, after: 200 } }),
         para([run('')]), sigT] }]
   });
   return D.Packer.toBlob(doc);
@@ -713,14 +724,14 @@ function signMsg(r) {
 var SIGNED_KEY = {};
 function formSnap() {
   return { num: $('num').value, date: $('date').value, obj: $('obj').value, blk: $('blk').value, flr: $('flr').value, title: $('title').value, giver: $('giver').value,
-    exe: $('exe').value, tax: $('tax').checked, approve: SIG.approve, accept: SIG.accept,
+    exe: $('exe').value, tax: $('tax').checked, cur: curV(), approve: SIG.approve, accept: SIG.accept,
     rows: ROWS.map(function (r) { return { name: r.name, unit: r.unit, qty: r.qty, price: r.price, extra: !!r.extra }; }) };
 }
 function toSign(a) {
   var html = sheetHtml(a, true), k = a.file + '|' + html.length + '|' + (a.extra ? a.extra.length : 0);
   if (SIGNED_KEY[k]) return Promise.resolve(SIGNED_KEY[k]);
   $('sgm').textContent = 'Отправляю на подпись…';
-  return fetch(SIGN_API, { method: 'POST', body: JSON.stringify({ sign_api: 'queue', site: SIGN_SITE, req: { key: a.file, date: a.date, num: a.num, obj: a.obj, blk: a.blk, flr: a.flr, exe: a.exe, total: fmt(a.total), html: html,
+  return fetch(SIGN_API, { method: 'POST', body: JSON.stringify({ sign_api: 'queue', site: SIGN_SITE, req: { key: a.file, date: a.date, num: a.num, obj: a.obj, blk: a.blk, flr: a.flr, exe: a.exe, total: fmt(a.total) + (a.cur === 'USD' ? ' $' : ''), cur: a.cur, html: html,
     signers: a.signers.concat(a.viewers || []), form: formSnap(), fixId: FIX_ID } }) })
     .then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) throw new Error(j.error || 'ошибка');
@@ -740,6 +751,7 @@ function loadEdit() {
     var num = L ? L.num : m && m[4] ? m[4].trim() : '';
     var k = CONTRACTS.filter(function (x) { return okey(x.num) === okey(num); })[0];
     if (k) pick(k);
+    if (/\(USD\)/.test(EDIT_KEY)) setCur('USD');
     if (L) {
       var d = String(L.date).split('.'); if (d.length === 3) $('date').value = d[2] + '-' + d[1] + '-' + d[0];
       $('num').value = L.num; if (L.obj) $('obj').value = L.obj; $('blk').value = L.blk || ''; $('flr').value = L.flr || ''; if (L.exe) $('exe').value = L.exe;
@@ -764,7 +776,7 @@ function loadFix() {
     var k = CONTRACTS.filter(function (x) { return okey(x.num) === okey(f.num); })[0];
     if (k) pick(k);
     ['num', 'date', 'obj', 'blk', 'flr', 'title', 'giver', 'exe'].forEach(function (id) { if (f[id] != null) $(id).value = f[id]; });
-    $('tax').checked = !!f.tax;
+    $('tax').checked = !!f.tax; setCur(f.cur);
     if (f.approve && f.accept) { SIG = { approve: f.approve, accept: f.accept }; renderSig(); }
     if (f.rows && f.rows.length) { ROWS = f.rows; sortRows(); renderRows(); }
     total(); showPrev(); preview();
@@ -942,7 +954,7 @@ $('share').addEventListener('click', function () {
     toDrive(a, bl[1], bl[0]);
     var files = [new File([bl[0]], a.file + '.pdf', { type: 'application/pdf' }), new File([bl[1]], a.file + '.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })];
     if (navigator.canShare && navigator.canShare({ files: files })) {
-      return navigator.share({ files: files, title: a.file, text: a.file + ', сумма ' + fmt(a.total) + ' сом' }).then(function () { $('ok').textContent = 'Отправлено.'; }).catch(function () {});
+      return navigator.share({ files: files, title: a.file, text: a.file + ', сумма ' + fmt(a.total) + cSym(a.cur) }).then(function () { $('ok').textContent = 'Отправлено.'; }).catch(function () {});
     }
     save(bl[0], files[0].name); save(bl[1], files[1].name);
     $('ok').textContent = 'На этом устройстве нельзя отправить напрямую — PDF и Word скачаны, прикрепите их в WhatsApp или Telegram.';
