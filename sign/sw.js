@@ -1,5 +1,5 @@
 /* АВР — Подписи: кешируется только оболочка приложения; акты всегда берутся свежими. */
-var CACHE = 'avr-sign-v5';
+var CACHE = 'avr-sign-v6';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];

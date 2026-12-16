@@ -87,11 +87,21 @@ var AVR_SITE = '../';
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
-function api(body) {
-  return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j.ok) { var e = new Error(j.error || 'ошибка'); if (/войдите заново/.test(j.error)) { ls('sg_token', null); } throw e; }
-    return j;
-  });
+/* Запрос к серверу подписей: ждёт до 45 с; чтение и сохранение PDF при сбое связи повторяет само. */
+var SAFE_RETRY = { inbox: 1, act: 1, pdf: 1, pending: 1, confirm_status: 1, final: 1, users: 1, form: 1 };
+function api(body, tries) {
+  tries = tries == null ? (SAFE_RETRY[body.sign_api] ? 3 : 1) : tries;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 45000) : 0;
+  return fetch(API, { method: 'POST', body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) { clearTimeout(tm); var j; try { j = JSON.parse(t); } catch (e) { var x = new Error('сервер не ответил, попробуйте ещё раз'); x.net = true; throw x; }
+      if (!j.ok) { var e2 = new Error(j.error || 'ошибка'); if (/войдите заново/.test(j.error)) { ls('sg_token', null); } throw e2; }
+      return j; })
+    .catch(function (e) { clearTimeout(tm);
+      var net = e.net || e.name === 'AbortError' || e instanceof TypeError;
+      if (net && tries > 1) return new Promise(function (ok) { setTimeout(ok, 1200 * (4 - tries)); }).then(function () { return api(body, tries - 1); });
+      if (net) e = new Error('нет связи с сервером — проверьте интернет и попробуйте ещё раз');
+      throw e; });
 }
 var ME = null, ITEMS = [], TAB = 'wait', UNLOCKED = false, HIDDEN_AT = 0;
 try { ME = JSON.parse(ls('sg_me') || 'null'); } catch (e) {}
@@ -215,9 +225,11 @@ function showInbox() {
   load();
   clearInterval(POLL); POLL = setInterval(function () { if (UNLOCKED && !document.hidden) load(true); }, 30000);
 }
+var LOADING = null;
 function load(quiet) {
+  if (LOADING) return LOADING;
   var before = pending(ITEMS).map(function (r) { return r.id; });
-  return api({ sign_api: 'inbox', token: ls('sg_token') }).then(function (j) {
+  return LOADING = api({ sign_api: 'inbox', token: ls('sg_token') }).then(function (j) {
     ITEMS = j.items;
     if (ME && ME.admin) snapToJournal(ITEMS);
     try { localStorage.setItem('sg_items_' + ME.key, JSON.stringify(ITEMS)); } catch (e) {}
@@ -231,8 +243,8 @@ function load(quiet) {
   }).catch(function (e) {
     if (/войдите заново/.test(e.message)) return showLogin('Войдите заново.');
     if (/смените пароль/.test(e.message)) return showChangePw();
-    if (!quiet && $('list')) $('list').innerHTML = '<div class="card err">' + esc(e.message) + '</div>';
-  });
+    if (!quiet && $('list')) $('list').innerHTML = '<div class="card err">' + esc(e.message) + ' <button class="btn gray" type="button" onclick="load()">Повторить</button></div>';
+  }).then(function () { LOADING = null; });
 }
 /* копия статусов в приложение «Объекты» (Документы → Сформированные) — только у администратора */
 var SNAP_URL = 'https://script.google.com/macros/s/AKfycbyp8Fa5xU6sQPjSzkR5eLTnRfueW4qFOVHpWq4BS1hUeNQfCVSLK-Vivs7ruJiPYpQ/exec', SNAP_SITE = 'W9CnATTjvptvDqpJsiI4X-badjF973Y3', SNAP_LAST = '';
@@ -350,9 +362,9 @@ function drawAct(r, html) {
     $('mNo').onclick = closeSheet;
     $('mYes').onclick = function () {
       var cm = $('mCm').value.trim(); if (!cm) { $('mErr').textContent = 'Напишите причину'; return; }
-      this.disabled = true;
+      var rb = this; rb.disabled = true;
       api({ sign_api: 'reject', token: ls('sg_token'), id: r.id, comment: cm }).then(function () { closeSheet(); dropAct(r.id); openAct(r.id); load(true); })
-        .catch(function (e) { $('mErr').textContent = e.message; });
+        .catch(function (e) { $('mErr').textContent = e.message; rb.disabled = false; });
     };
   };
 }
@@ -378,7 +390,7 @@ function pcSign(r, b) {
           else if (s.status === 'отменено') { clearInterval(WAIT); if ($('wLeft')) $('wLeft').textContent = 'Отменено на телефоне.'; }
         }).catch(function () {});
       }, 3000);
-    }).catch(function (e) { $('mErr').textContent = e.message; });
+    }).catch(function (e) { $('mErr').textContent = e.message; var y = $('mYes'); if (y) y.disabled = false; });
   };
 }
 var CONF = null;
@@ -463,9 +475,20 @@ function showStaff() {
 function sheet(h) { $('mdlIn').innerHTML = h; $('mdl').style.display = 'flex'; }
 function closeSheet() { $('mdl').style.display = 'none'; }
 $('mdl').onclick = function (e) { if (e.target === this && !CONF) closeSheet(); };
-function pdfB64(html) {
+function loadJs(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('не загрузилась библиотека PDF — проверьте интернет')); }; document.head.appendChild(s); }); }
+function pdfLibs() {
+  return (window.html2canvas ? Promise.resolve() : loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'))
+    .then(function () { return window.jspdf ? null : loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); });
+}
+/* Вставить акт и дождаться, пока прогрузятся подписи и шрифты, — иначе PDF выходит без подписей. */
+function renderBox(html) {
   var el = $('hidden'); el.innerHTML = html;
-  return html2canvas(el, { scale: 2, backgroundColor: '#ffffff' }).then(function (cv) {
+  var imgs = [].slice.call(el.querySelectorAll('img')).map(function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; setTimeout(ok, 8000); }); }).filter(Boolean);
+  return pdfLibs().then(function () { return Promise.all(imgs); }).then(function () { return document.fonts && document.fonts.ready; }).then(function () { return el; });
+}
+function pdfB64(html) {
+  return renderBox(html).then(function (el) { return html2canvas(el, { scale: 2, backgroundColor: '#ffffff' }); }).then(function (cv) {
+    var el = $('hidden');
     var pdf = new jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
     var k = Math.min(pw / cv.width, ph / cv.height);
@@ -475,8 +498,8 @@ function pdfB64(html) {
   });
 }
 function makeFinal(id, html) {
-  var el = $('hidden'); el.innerHTML = html;
-  return html2canvas(el, { scale: 2, backgroundColor: '#ffffff' }).then(function (cv) {
+  return renderBox(html).then(function (el) { return html2canvas(el, { scale: 2, backgroundColor: '#ffffff' }); }).then(function (cv) {
+    var el = $('hidden');
     var pdf = new jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
     var k = Math.min(pw / cv.width, ph / cv.height);
@@ -484,7 +507,7 @@ function makeFinal(id, html) {
     var data = pdf.output('datauristring').split(',')[1];
     el.innerHTML = '';
     return api({ sign_api: 'final', token: ls('sg_token'), id: id, pdf: data });
-  }).catch(function () { /* PDF можно сформировать позже на сайте (раздел VIII) */ });
+  }).catch(function (e) { MKF[id] = 0; try { console.warn('PDF не сохранён:', e && e.message); } catch (x) {} /* повторится при следующем открытии акта или кнопкой «Сформировать подписанный PDF» */ });
 }
 </script>
 </body>
