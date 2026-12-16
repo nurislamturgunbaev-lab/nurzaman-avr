@@ -209,6 +209,27 @@ var SHEET_ID = '1jUM4OQT9KwZdvsXJjHLaj23qscH8CrynlTQWKYlLiwI';
 /* Адрес приёмника на Google Диске (Apps Script «АВР — общедоступная форма», функция doPost). Пусто — автосохранение выключено. */
 var UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbxFp_OBRiSddYr_LuvVpFf4MkXF4YE1vnkpNKBNdEw4RH4u40My3YzzFAHMRdcI3KR3/exec';
 var SIGN_API = 'https://avr-sign.nurislamturgunbaev.workers.dev/', SIGN_SITE = 'W9CnATTjvptvDqpJsiI4X-badjF973Y3';
+/* Надёжный запрос к серверу: ждёт до 60 с, при сбое связи или перегрузке Google повторяет (tries раз). */
+function postJ(url, body, tries, wait, noNet) {
+  tries = tries == null ? 3 : tries;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, wait || 60000) : 0;
+  function again(e) { return tries > 1 && (e.retry || (!noNet && (e.name === 'AbortError' || e instanceof TypeError))); }
+  return fetch(url, { method: 'POST', body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) {
+      clearTimeout(tm); var j;
+      try { j = JSON.parse(t); } catch (e) { var x = new Error('сервер Google перегружен'); x.retry = true; throw x; }
+      if (j && !j.ok && /занят|lock|блокировк|timed out|timeout|service|invoked too many|превышен|try again|недоступ|internal error/i.test(j.error || '')) { var y = new Error(j.error); y.retry = true; throw y; }
+      return j;
+    })
+    .catch(function (e) {
+      clearTimeout(tm);
+      if (again(e)) return new Promise(function (ok) { setTimeout(ok, 1500 * (4 - tries)); }).then(function () { return postJ(url, body, tries - 1, wait, noNet); });
+      if (e && e.name === 'AbortError') e = new Error('нет ответа от сервера — проверьте интернет и нажмите ещё раз');
+      else if (e instanceof TypeError) e = new Error('нет связи с сервером — проверьте интернет и нажмите ещё раз');
+      throw e;
+    });
+}
 var FIX_ID = (function () { try { return new URLSearchParams(location.search).get('fix') || ''; } catch (e) { return ''; } })();
 var DEF_SIG = {
   approve: [{ role: 'Директор', name: 'Акматов Н.О.' }, { role: 'Заместитель директора', name: 'Курслан уулу Жоодар' }, { role: 'Руководитель проекта', name: 'Убайдилла уулу Руслан' }],
@@ -242,11 +263,14 @@ function parseLine(line) {
 
 /* ---------- загрузка из Google-таблицы (как в старом калькуляторе) ---------- */
 var CB = 0;
-function gviz(params, done) {
-  var name = '__gv' + (++CB);
+function gviz(params, done, tries) {
+  tries = tries == null ? 3 : tries;
+  var name = '__gv' + (++CB), fin = false;
   var s = document.createElement('script');
-  window[name] = function (r) { delete window[name]; s.remove(); done(r); };
-  s.onerror = function () { done(null); };
+  function retry() { if (fin) return; fin = true; window[name] = function () {}; s.remove(); if (tries > 1) setTimeout(function () { gviz(params, done, tries - 1); }, 1500); else done(null); }
+  var tm = setTimeout(retry, 25000);
+  window[name] = function (r) { if (fin) return; if (!r || r.status === 'error') { clearTimeout(tm); return retry(); } fin = true; clearTimeout(tm); delete window[name]; s.remove(); done(r); };
+  s.onerror = function () { clearTimeout(tm); retry(); };
   s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?' + params + '&tqx=out:json;responseHandler:' + name + '&_=' + Date.now();
   document.body.appendChild(s);
 }
@@ -692,11 +716,11 @@ function toDrive(a, docxBlob, pdfBlob, printAt, noSign) {
   var key = a.file + '|' + a.total + '|' + (printAt || '') + '|' + signOn() + '|' + (a.extra ? a.extra.map(function (x) { return x.name; }).join(',') : ''); if (SENT[key]) return Promise.resolve(SENT[key]);
   $('drv').textContent = 'Сохраняю в Google Диск…';
   return Promise.all([b64(docxBlob), b64(pdfBlob)]).then(function (d) {
-    return fetch(UPLOAD_URL, { method: 'POST', body: JSON.stringify({ site: SIGN_SITE, date: a.date, printAt: printAt || '', files: [
+    return postJ(UPLOAD_URL, { site: SIGN_SITE, date: a.date, printAt: printAt || '', files: [
       { name: a.file + '.docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', data: d[0] },
       { name: a.file + '.pdf', mime: 'application/pdf', data: d[1] }],
-      log: { key: a.file, date: a.date, num: a.num, exe: a.exe, obj: a.objBase, blk: a.blk, flr: a.flr, total: a.total, rows: a.rows.concat(GFORCE && GFORCE.h === GOK ? [{ name: '⚠ Принудительно, сторож: ' + GFORCE.stops.join(' | ').slice(0, 220) + ' — причина: ' + GFORCE.why, unit: '', qty: 0, price: 0, sum: 0, extra: true }] : []), sig: { approve: a.approve, accept: a.accept } } }) });
-  }).then(function (r) { return r.json(); }).then(function (j) {
+      log: { key: a.file, date: a.date, num: a.num, exe: a.exe, obj: a.objBase, blk: a.blk, flr: a.flr, total: a.total, rows: a.rows.concat(GFORCE && GFORCE.h === GOK ? [{ name: '⚠ Принудительно, сторож: ' + GFORCE.stops.join(' | ').slice(0, 220) + ' — причина: ' + GFORCE.why, unit: '', qty: 0, price: 0, sum: 0, extra: true }] : []), sig: { approve: a.approve, accept: a.accept } } }, 2, 120000, true);
+  }).then(function (j) {
     if (!j || !j.ok) throw new Error(j && j.error || 'нет ответа');
     SENT[key] = j;
     loadLog(showPrev);
@@ -731,9 +755,9 @@ function toSign(a) {
   var html = sheetHtml(a, true), k = a.file + '|' + html.length + '|' + (a.extra ? a.extra.length : 0);
   if (SIGNED_KEY[k]) return Promise.resolve(SIGNED_KEY[k]);
   $('sgm').textContent = 'Отправляю на подпись…';
-  return fetch(SIGN_API, { method: 'POST', body: JSON.stringify({ sign_api: 'queue', site: SIGN_SITE, req: { key: a.file, date: a.date, num: a.num, obj: a.obj, blk: a.blk, flr: a.flr, exe: a.exe, total: fmt(a.total) + (a.cur === 'USD' ? ' $' : ''), cur: a.cur, html: html,
-    signers: a.signers.concat(a.viewers || []), form: formSnap(), fixId: FIX_ID } }) })
-    .then(function (r) { return r.json(); }).then(function (j) {
+  return postJ(SIGN_API, { sign_api: 'queue', site: SIGN_SITE, req: { key: a.file, date: a.date, num: a.num, obj: a.obj, blk: a.blk, flr: a.flr, exe: a.exe, total: fmt(a.total) + (a.cur === 'USD' ? ' $' : ''), cur: a.cur, html: html,
+    signers: a.signers.concat(a.viewers || []), form: formSnap(), fixId: FIX_ID } })
+    .then(function (j) {
       if (!j.ok) throw new Error(j.error || 'ошибка');
       SIGNED_KEY[k] = j;
       if (FIX_ID) { FIX_ID = ''; try { history.replaceState(null, '', location.pathname); } catch (e) {} if ($('fixBox')) $('fixBox').remove(); }
@@ -770,7 +794,7 @@ function loadEdit() {
 }
 function loadFix() {
   if (!FIX_ID) return;
-  fetch(SIGN_API, { method: 'POST', body: JSON.stringify({ sign_api: 'form', site: SIGN_SITE, id: FIX_ID }) }).then(function (r) { return r.json(); }).then(function (j) {
+  postJ(SIGN_API, { sign_api: 'form', site: SIGN_SITE, id: FIX_ID }).then(function (j) {
     if (!j.ok) throw new Error(j.error || 'ошибка');
     var f = j.form || {};
     var k = CONTRACTS.filter(function (x) { return okey(x.num) === okey(f.num); })[0];
@@ -841,7 +865,7 @@ function extraHtml(a, marks) {
 function sgTok(v) { try { if (v === undefined) return localStorage.getItem('avr_sg_tok') || ''; v === null ? localStorage.removeItem('avr_sg_tok') : localStorage.setItem('avr_sg_tok', v); } catch (e) {} return v || ''; }
 function sgApi(body) {
   body.token = sgTok(); body.site = SIGN_SITE;   // ключ нужен только на время обновления сервера
-  return fetch(SIGN_API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j) {
+  return postJ(SIGN_API, body).then(function (j) {
     if (!j.ok) { if (/войдите заново|только для администратора|смените пароль/.test(j.error || '')) sgTok(null); throw new Error(j.error || 'ошибка'); }
     return j;
   });
@@ -985,7 +1009,7 @@ function gFormedHtml() {
       '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">' + (x.rows || []).map(function (r) { return '<tr><td style="border-bottom:1px solid #eee;padding:3px">' + esc(r.name) + '<\/td><td style="border-bottom:1px solid #eee;padding:3px;text-align:right;white-space:nowrap">' + fmt(r.qty) + ' ' + esc(r.unit || '') + (r.price ? ' × ' + fmt(r.price) : '') + '<\/td><\/tr>'; }).join('') + '<\/table>' +
       '<a href="?edit=' + encodeURIComponent(x.key) + '" style="display:inline-block;margin-top:6px;color:#7c2a20;font-weight:bold">✎ Открыть этот АВР для изменения<\/a><\/details>'; }).join('');
 }
-function gShow(st, wr, h, again) {
+function gShow(st, wr, h, again, quiet) {
   var g = gBox();
   if (st.length) { g.className = 'gd stop'; g.innerHTML = gList('⛔ Сторож переплат: акт заблокирован', st) + (wr.length ? gList('Предупреждения', wr) : '') + gFormedHtml() + '<div style="margin-top:8px">Исправьте цену, объём, блок/этаж или исполнителя — после исправления акт проверится снова.<\/div>' + '<button type="button" id="gForce" style="margin-top:10px;width:100%;background:#fff;border:2px solid #c0392b;color:#c0392b;font-weight:bold">⚠ Всё равно сформировать / напечатать<\/button>';
     var f = $('gForce'); if (f) f.onclick = function () {
@@ -995,12 +1019,12 @@ function gShow(st, wr, h, again) {
       if (GLAST && document.body.contains(GLAST)) GLAST.click(); }; }
   else if (wr.length) { g.className = 'gd warn'; g.innerHTML = gList('🛡 Нарушений нет, но есть предупреждения', wr) + (again ? '<div style="margin-top:6px"><b>Нажмите кнопку ещё раз.<\/b><\/div>' : ''); }
   else { g.className = 'gd okk'; g.innerHTML = '<b class="t">🛡 Сторож: нарушений нет<\/b>Повторов, превышений проекта и цен выше договора не найдено.' + (again ? ' <b>Нажмите кнопку ещё раз.<\/b>' : ''); }
-  g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!quiet) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 var GFORCE = null;
-function gCheck(a) {
-  return fetch(GUARD_URL, { method: 'POST', body: JSON.stringify({ site: SIGN_SITE, fn: 'avrCheckGh', args: [{ num: a.num, date: a.date, objBase: a.objBase, blk: a.blk, flr: a.flr, exe: a.exe, rows: a.rows.map(function (r) { return { name: r.name, unit: r.unit, qty: r.qty, price: r.price }; }) }] }) })
-    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'ошибка'); return j.result; });
+function gCheck(a, pre) {
+  return postJ(GUARD_URL, { site: SIGN_SITE, fn: 'avrCheckGh', args: [{ pre: !!pre, num: a.num, date: a.date, objBase: a.objBase, blk: a.blk, flr: a.flr, exe: a.exe, cur: a.cur, rows: a.rows.map(function (r) { return { name: r.name, unit: r.unit, qty: r.qty, price: r.price }; }) }] })
+    .then(function (j) { if (!j.ok) throw new Error(j.error || 'ошибка'); return j.result; });
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest('#pdf,#print,#word,#share,[data-rp],#sendSign,#sxGo,#formOnly'); if (!b) return;
@@ -1011,7 +1035,7 @@ document.addEventListener('click', function (e) {
   var manual = b.id === 'share' || b.id === 'print';
   function done() { delete b.dataset.gb; b.disabled = false; b.innerHTML = lbl; }
   gCheck(a).then(function (g) {
-    var stopHere = manual || g.warns.length > 0;
+    var stopHere = manual;
     gShow(g.stops, g.warns, h, stopHere && !g.stops.length);
     if (g.stops.length) { $('err').textContent = 'АВР НЕ сформирован — сторож нашёл нарушения. Ничего не отправлено: ни на подпись, ни на принтер, ни в Google Диск.'; $('ok').textContent = ''; $('drv').textContent = ''; $('sgm').textContent = ''; done(); return; }
     GOK = h; done(); if (!stopHere) b.click();
@@ -1020,6 +1044,22 @@ document.addEventListener('click', function (e) {
     GOK = h; done();
   });
 }, true);
+/* Сторож проверяет акт заранее, пока вы заполняете форму, — кнопки срабатывают с первого нажатия. */
+var PRE_T = null, PRE_H = '';
+function preCheck() {
+  clearTimeout(PRE_T);
+  PRE_T = setTimeout(function () {
+    var a = gather(); if (!a.exe || !a.rows.length || a.rows.some(function (r) { return isNaN(r.qty) || isNaN(r.price) || !r.qty; })) return;
+    var h = gHash(a); if (GOK === h || PRE_H === h) return; PRE_H = h;
+    gCheck(a, true).then(function (g) {
+      if (gHash(gather()) !== h) return;
+      if (!g.stops.length) GOK = h;
+      if (g.stops.length || g.warns.length) gShow(g.stops, g.warns, h, false, true);
+      else { var b = gBox(); b.className = 'gd okk'; b.innerHTML = '<b class="t">🛡 Сторож: нарушений нет<\/b>Можно печатать и формировать.'; }
+    }).catch(function () { PRE_H = ''; });
+  }, 2000);
+}
+document.addEventListener('input', preCheck); document.addEventListener('change', preCheck);
 ['num', 'blk', 'flr', 'exe', 'obj', 'date'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('input', function () { var g = $('guardBox'); if (g && !/stop/.test(g.className)) g.className = 'gd'; }); });
 /* ---------- 📜 Прежние работы по блоку (все подрядчики) ---------- */
 var HS = { key: '', items: [], type: '', page: 0, busy: false }, HS_TYPES = [['Сердечники и уголки', /сердечник|уголк|прут/i], ['Штукатурка', /штукатур/i], ['Отделка', /отделк|вайт бокс|шпакл|гкл|откос|покраск/i], ['Стяжка', /стяжк/i],
@@ -1036,7 +1076,7 @@ function hsLoad(force) {
   if (!blk) { $('hsCard').style.display = 'none'; return; }
   if (!force && key === HS.key) return hsRender(); HS.key = key; HS.page = 0;
   $('hsCard').style.display = 'block'; $('hsTitle').textContent = 'Прежние работы по блоку ' + blk; $('hsList').innerHTML = '<div class="muted">Загружаю историю…<\/div>';
-  fetch(GUARD_URL, { method: 'POST', body: JSON.stringify({ site: SIGN_SITE, fn: 'avrHistGh', args: [{ obj: obj, blk: blk }] }) }).then(function (r) { return r.json(); }).then(function (j) {
+  postJ(GUARD_URL, { site: SIGN_SITE, fn: 'avrHistGh', args: [{ obj: obj, blk: blk }] }).then(function (j) {
     if (HS.key !== key) return; if (!j.ok) throw new Error(j.error || 'ошибка'); HS.items = j.result.items || [];
     if (!HS.type) { var t = ROWS.map(function (r) { return hsType(r.name); }).filter(Boolean)[0] || (K && K.lines ? K.lines.map(function (l) { return hsType(l.name); }).filter(Boolean)[0] : ''); HS.type = t || ''; }
     hsRender();
