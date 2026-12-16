@@ -212,7 +212,19 @@ function $(i) { return document.getElementById(i); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function fmt(n) { n = +n || 0; return n ? n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) : '—'; }
 function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); }
-function call(fn, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ site: SITE, fn: fn, args: [a] }) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'Ошибка'); return j.result; }); }
+function call(fn, a, tries) {
+  tries = tries == null ? 3 : tries;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 60000) : 0;
+  return fetch(API, { method: 'POST', body: JSON.stringify({ site: SITE, fn: fn, args: [a] }), signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) { clearTimeout(tm); var j; try { j = JSON.parse(t); } catch (e) { var x = new Error('Сервер Google перегружен'); x.retry = true; throw x; }
+      if (!j.ok) { var y = new Error(j.error || 'Ошибка'); y.retry = /занят|lock|блокировк|timed out|service|invoked too many|превышен|недоступ|internal error/i.test(j.error || ''); throw y; }
+      return j.result; })
+    .catch(function (e) { clearTimeout(tm);
+      if (tries > 1 && (e.retry || e.name === 'AbortError' || e instanceof TypeError)) return new Promise(function (ok) { setTimeout(ok, 1500 * (4 - tries)); }).then(function () { return call(fn, a, tries - 1); });
+      if (e.name === 'AbortError' || e instanceof TypeError) e = new Error('Нет связи с сервером — проверьте интернет и попробуйте ещё раз');
+      throw e; });
+}
 
 /* ---- вход по имени (без кода); подпись приёма — кодом ---- */
 var NAME = '';
